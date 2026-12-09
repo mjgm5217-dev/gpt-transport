@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GOBI PLANNING TRANSPORT — Тээврийн менежментийн систем</title>
+  <style>
+    :root {
+      --primary: #0f3d3e;
+      --primary-light: #16595b;
+      --accent: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Login */
+    #loginScreen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0f3d3e 0%, #1e293b 100%); padding: 20px;
+    }
+    .login-card {
+      background: var(--card); width: 100%; max-width: 400px; border-radius: 16px;
+      padding: 32px; box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .login-card h1 { font-size: 20px; color: var(--primary); margin-bottom: 4px; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; outline: none; transition: border-color .2s;
+    }
+    .form-group input:focus { border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: opacity .2s, transform .1s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .error-msg { color: var(--danger); font-size: 13px; margin-top: 10px; text-align: center; }
+
+    /* Layout */
+    #appScreen { display: none; min-height: 100vh; }
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 250px; background: var(--primary); color: #fff; padding: 24px 16px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand { font-size: 16px; font-weight: 700; letter-spacing: .5px; padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    .brand span { display: block; font-size: 11px; font-weight: 400; opacity: .75; margin-top: 4px; }
+    .nav { margin-top: 20px; display: flex; flex-direction: column; gap: 6px; }
+    .nav button {
+      background: transparent; color: rgba(255,255,255,0.85); border: none; text-align: left;
+      padding: 11px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: 500;
+    }
+    .nav button.active, .nav button:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    .user-box { padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.15); font-size: 13px; }
+    .user-box strong { display: block; font-size: 14px; }
+    .user-box small { opacity: .75; display: block; margin-bottom: 10px; }
+
+    .main { flex: 1; padding: 28px; max-width: 1400px; overflow-x: auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .topbar h2 { font-size: 22px; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--card); padding: 18px; border-radius: 12px; border: 1px solid var(--border); }
+    .stat-card .label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .stat-card .val { font-size: 22px; font-weight: 700; margin-top: 6px; color: var(--primary); }
+
+    /* Cards & Tables */
+    .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 20px; margin-bottom: 24px; }
+    .card h3 { font-size: 16px; margin-bottom: 16px; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #f8fafc; font-weight: 600; color: #475569; }
+    tr:hover td { background: #f8fafc; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #dcfce7; color: var(--success); }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    @media (max-width: 768px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; }
+    }
+    @media print {
+      .sidebar, .no-print { display: none !important; }
+      .main { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- НЭВТРЭХ ДЭЛГЭЦ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>GOBI PLANNING TRANSPORT</h1>
+    <p>Тээврийн менежментийн нэгдсэн систем</p>
+    <div class="form-group">
+      <label>Нэвтрэх нэр</label>
+      <input type="text" id="loginUser" placeholder="Нэвтрэх нэр оруулна уу" />
+    </div>
+    <div class="form-group">
+      <label>Нууц үг</label>
+      <input type="password" id="loginPass" placeholder="••••••••" />
+    </div>
+    <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">Нэвтрэх</button>
+    <div id="loginError" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- ҮНДСЭН СИСТЕМ -->
+<div id="appScreen">
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          GOBI PLANNING TRANSPORT
+          <span>Тээврийн бүртгэл & Тооцоо</span>
+        </div>
+        <nav class="nav">
+          <button class="active" onclick="switchTab('dashboard', this)">Хяналтын самбар</button>
+          <button onclick="switchTab('addRecord', this)">Ачилтын бүртгэл</button>
+          <button id="navDrivers" onclick="switchTab('drivers', this)">Жолоочийн бүртгэл</button>
+          <button id="navRates" onclick="switchTab('rates', this)">Үнэ, ханшийн тохиргоо</button>
+        </nav>
+      </div>
+      <div class="user-box">
+        <strong id="userNameDisplay">-</strong>
+        <small id="userRoleDisplay">-</small>
+        <button class="btn btn-outline" style="width:100%; padding:7px;" onclick="logout()">Гарах</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <h2 id="pageTitle">Хяналтын самбар</h2>
+        <div class="no-print" style="display:flex; gap:8px;">
+          <button class="btn btn-outline" onclick="loadDashboard()">Шинэчлэх</button>
+          <button class="btn btn-accent" onclick="window.print()">Тайлан хэвлэх</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: ХЯНАЛТЫН САМБАР -->
+      <section id="tab-dashboard" class="tab-section active">
+        <div class="stats">
+          <div class="stat-card"><div class="label">Нийт рейс</div><div class="val" id="statTrips">0</div></div>
+          <div class="stat-card"><div class="label">Цэвэр жин (тн)</div><div class="val" id="statNet">0.000</div></div>
+          <div class="stat-card"><div class="label">Нийт хөлс (₮)</div><div class="val" id="statTotal">0</div></div>
+          <div class="stat-card"><div class="label">Түлшний суутгал (₮)</div><div class="val" id="statDeduction">0</div></div>
+          <div class="stat-card"><div class="label">Олгох дүн (₮)</div><div class="val" id="statPay">0</div></div>
+        </div>
+
+        <div class="card">
+          <h3>Тээврийн бүртгэлийн жагсаалт</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Огноо</th>
+                  <th>Жолооч</th>
+                  <th>Улсын дугаар</th>
+                  <th>Падаан №</th>
+                  <th>Нийт (кг)</th>
+                  <th>Хоосон (кг)</th>
+                  <th>Цэвэр (тн)</th>
+                  <th>Түлш (л)</th>
+                  <th>Нийт дүн</th>
+                  <th>Суутгал</th>
+                  <th>Олгох</th>
+                  <th>Зураг</th>
+                </tr>
+              </thead>
+              <tbody id="recordsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: АЧИЛТЫН БҮРТГЭЛ -->
+      <section id="tab-addRecord" class="tab-section">
+        <div class="card">
+          <h3>Шинэ ачилт / Падаан бүртгэх</h3>
+          <div class="grid-form">
+            <div class="form-group">
+              <label>Огноо</label>
+              <input type="date" id="recDate" />
+            </div>
+            <div class="form-group" id="driverSelectGroup">
+              <label>Жолооч сонгох</label>
+              <select id="recDriverSelect" onchange="onDriverSelectChange()"></select>
+            </div>
+            <div class="form-group">
+              <label>Улсын дугаар</label>
+              <input type="text" id="recPlate" placeholder="0000УБА" />
+            </div>
+            <div class="form-group">
+              <label>Падааны дугаар</label>
+              <input type="text" id="recDoc" placeholder="№ 001" />
+            </div>
+            <div class="form-group">
+              <label>Ачаатай жин / Gross (кг)</label>
+              <input type="number" id="recGross" oninput="calcPreview()" placeholder="45000" />
+            </div>
+            <div class="form-group">
+              <label>Хоосон жин / Tare (кг)</label>
+              <input type="number" id="recTare" oninput="calcPreview()" placeholder="15000" />
+            </div>
+            <div class="form-group">
+              <label>Авсан түлш (литр)</label>
+              <input type="number" id="recFuel" oninput="calcPreview()" placeholder="120" />
+            </div>
+            <div class="form-group">
+              <label>Падааны зураг</label>
+              <input type="file" id="recPhoto" accept="image/*" />
+            </div>
+          </div>
+
+          <div style="margin:16px 0; padding:12px; background:#f8fafc; border-radius:8px; font-size:13px;">
+            <strong>Урьдчилсан тооцоолол:</strong>
+            Цэвэр жин: <span id="prevNet">0.000</span> тн |
+            Нийт хөлс: <span id="prevTotal">0</span> ₮ |
+            Суутгал: <span id="prevDed">0</span> ₮ |
+            <strong>Олгох: <span id="prevPay">0</span> ₮</strong>
+          </div>
+
+          <button class="btn btn-primary" style="max-width:240px;" onclick="submitRecord()">Бүртгэл хадгалах</button>
+          <div id="recStatus" style="margin-top:10px; font-size:13px;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ЖОЛООЧИЙН БҮРТГЭЛ -->
+      <section id="tab-drivers" class="tab-section">
+        <div class="card">
+          <h3>Шинэ жолооч бүртгэх</h3>
+          <div class="grid-form">
+            <div class="form-group"><label>Нэвтрэх нэр</label><input type="text" id="drvUser" placeholder="batbold" /></div>
+            <div class="form-group"><label>Нууц үг</label><input type="password" id="drvPass" placeholder="••••••" /></div>
+            <div class="form-group"><label>Овог нэр</label><input type="text" id="drvName" placeholder="Д.Батболд" /></div>
+            <div class="form-group"><label>Утас</label><input type="text" id="drvPhone" placeholder="99110000" /></div>
+            <div class="form-group"><label>Регистр №</label><input type="text" id="drvReg" placeholder="УБ90010111" /></div>
+            <div class="form-group"><label>Улсын дугаар</label><input type="text" id="drvPlate" placeholder="1234УНА" /></div>
+          </div>
+          <button class="btn btn-primary" style="max-width:220px;" onclick="submitDriver()">Жолооч нэмэх</button>
+          <div id="drvStatus" style="margin-top:10px; font-size:13px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Бүртгэлтэй жолооч нар</h3>
+          <table>
+            <thead>
+              <tr><th>Нэвтрэх нэр</th><th>Нэр</th><th>Утас</th><th>Регистр</th><th>Улсын дугаар</th><th>Төлөв</th></tr>
+            </thead>
+            <tbody id="driversBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: ҮНЭ, ХАНШИЙН ТОХИРГОО -->
+      <section id="tab-rates" class="tab-section">
+        <div class="card" style="max-width:500px;">
+          <h3>Тариф болон валютын ханш</h3>
+          <div class="form-group"><label>Тээврийн тариф (1 тонн / валют)</label><input type="number" step="0.01" id="rateFare" /></div>
+          <div class="form-group"><label>Валютын ханш (₮)</label><input type="number" step="0.01" id="rateFx" /></div>
+          <div class="form-group"><label>Түлшний үнэ (1 литр / ₮)</label><input type="number" step="1" id="rateFuel" /></div>
+          <button class="btn btn-primary" onclick="submitRates()">Ханш хадгалах</button>
+          <div id="rateStatus" style="margin-top:10px; font-size:13px;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  // Apps Script Web App URL-аа доорх хэсэгт хуулж тавина уу
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxs6OIFJ0J7GIeNwnCbiE-xeUXyd8AIOv5H4dzAlR8hTH-4P-xtfw-0qGXGwDMYxnf8/exec';
+
+  let currentUser = null;
+  let currentRates = { fare: 0, fx: 0, fuel: 0 };
+  let driversList = [];
+
+  async function apiCall(payload) {
+    if (!API_URL || API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+      throw new Error('API_URL тохируулаагүй байна. Apps Script Web App линкээ оруулна уу.');
+    }
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  async function handleLogin() {
+    const username = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const errEl = document.getElementById('loginError');
+    errEl.textContent = 'Шалгаж байна...';
+
+    try {
+      const res = await apiCall({ action: 'login', username, password });
+      if (!res.ok) {
+        errEl.textContent = res.message || 'Нэвтрэхэд алдаа гарлаа';
+        return;
+      }
+      currentUser = res.user;
+      localStorage.setItem('gpt_user', JSON.stringify(currentUser));
+      initApp();
+    } catch (e) {
+      errEl.textContent = e.message;
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('gpt_user');
+    currentUser = null;
+    document.getElementById('appScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+  function initApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('userNameDisplay').textContent = currentUser.name;
+    document.getElementById('userRoleDisplay').textContent = currentUser.role === 'admin' ? 'Администратор' : ('Жолооч • ' + (currentUser.plate || ''));
+    document.getElementById('recDate').value = new Date().toISOString().slice(0, 10);
+
+    const isAdmin = currentUser.role === 'admin';
+    document.getElementById('navDrivers').style.display = isAdmin ? 'block' : 'none';
+    document.getElementById('navRates').style.display = isAdmin ? 'block' : 'none';
+    document.getElementById('driverSelectGroup').style.display = isAdmin ? 'block' : 'none';
+
+    if (!isAdmin) {
+      document.getElementById('recPlate').value = currentUser.plate || '';
+    }
+    loadDashboard();
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    if (btn) {
+      btn.classList.add('active');
+      document.getElementById('pageTitle').textContent = btn.textContent;
+    }
+  }
+
+  async function loadDashboard() {
+    try {
+      const res = await apiCall({ action: 'getDashboard', user: currentUser });
+      if (!res.ok) return alert(res.message);
+
+      currentRates = res.rates || { fare: 0, fx: 0, fuel: 0 };
+      document.getElementById('rateFare').value = currentRates.fare;
+      document.getElementById('rateFx').value = currentRates.fx;
+      document.getElementById('rateFuel').value = currentRates.fuel;
+
+      driversList = res.drivers || [];
+      renderDrivers();
+      renderRecords(res.records || []);
+      calcPreview();
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  function renderRecords(records) {
+    let trips = records.length, netSum = 0, totalSum = 0, dedSum = 0, paySum = 0;
+    const tbody = document.getElementById('recordsBody');
+    tbody.innerHTML = '';
+
+    records.forEach(r => {
+      netSum += Number(r.net || 0);
+      totalSum += Number(r.total || 0);
+      dedSum += Number(r.deduction || 0);
+      paySum += Number(r.pay || 0);
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${String(r.date).slice(0, 10)}</td>
+        <td>${r.driverName || r.username}</td>
+        <td>${r.plate}</td>
+        <td>${r.doc}</td>
+        <td>${Number(r.gross).toLocaleString()}</td>
+        <td>${Number(r.tare).toLocaleString()}</td>
+        <td><strong>${Number(r.net).toFixed(3)}</strong></td>
+        <td>${Number(r.fuel).toLocaleString()}</td>
+        <td>${Number(r.total).toLocaleString()} ₮</td>
+        <td>${Number(r.deduction).toLocaleString()} ₮</td>
+        <td><strong>${Number(r.pay).toLocaleString()} ₮</strong></td>
+        <td>${r.photoUrl && r.photoUrl.startsWith('http') ? `<a href="${r.photoUrl}" target="_blank">Харах</a>` : '-'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('statTrips').textContent = trips;
+    document.getElementById('statNet').textContent = netSum.toFixed(3);
+    document.getElementById('statTotal').textContent = totalSum.toLocaleString() + ' ₮';
+    document.getElementById('statDeduction').textContent = dedSum.toLocaleString() + ' ₮';
+    document.getElementById('statPay').textContent = paySum.toLocaleString() + ' ₮';
+  }
+
+  function renderDrivers() {
+    const tbody = document.getElementById('driversBody');
+    const sel = document.getElementById('recDriverSelect');
+    tbody.innerHTML = '';
+    sel.innerHTML = '<option value="">-- Жолооч сонгох --</option>';
+
+    driversList.forEach(d => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${d.username}</td>
+        <td>${d.name}</td>
+        <td>${d.phone}</td>
+        <td>${d.regno}</td>
+        <td>${d.plate}</td>
+        <td><span class="badge">${d.active ? 'Идэвхтэй' : 'Хаалттай'}</span></td>
+      `;
+      tbody.appendChild(tr);
+
+      const opt = document.createElement('option');
+      opt.value = d.username;
+      opt.textContent = `${d.name} (${d.plate})`;
+      opt.dataset.name = d.name;
+      opt.dataset.plate = d.plate;
+      sel.appendChild(opt);
+    });
+  }
+
+  function onDriverSelectChange() {
+    const sel = document.getElementById('recDriverSelect');
+    const opt = sel.options[sel.selectedIndex];
+    if (opt && opt.dataset.plate) {
+      document.getElementById('recPlate').value = opt.dataset.plate;
+    }
+  }
+
+  function calcPreview() {
+    const gross = Number(document.getElementById('recGross').value || 0);
+    const tare = Number(document.getElementById('recTare').value || 0);
+    const fuel = Number(document.getElementById('recFuel').value || 0);
+    const net = Math.max(0, (gross - tare) / 1000);
+    const total = Math.round(net * currentRates.fare * currentRates.fx);
+    const ded = Math.round(fuel * currentRates.fuel);
+    const pay = total - ded;
+
+    document.getElementById('prevNet').textContent = net.toFixed(3);
+    document.getElementById('prevTotal').textContent = total.toLocaleString();
+    document.getElementById('prevDed').textContent = ded.toLocaleString();
+    document.getElementById('prevPay').textContent = pay.toLocaleString();
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function submitRecord() {
+    const statusEl = document.getElementById('recStatus');
+    statusEl.textContent = 'Хадгалж байна...';
+
+    let username = currentUser.username;
+    let driverName = currentUser.name;
+
+    if (currentUser.role === 'admin') {
+      const sel = document.getElementById('recDriverSelect');
+      const opt = sel.options[sel.selectedIndex];
+      if (!sel.value) {
+        statusEl.textContent = 'Жолооч сонгоно уу!';
+        return;
+      }
+      username = sel.value;
+      driverName = opt.dataset.name || username;
+    }
+
+    const fileInput = document.getElementById('recPhoto');
+    let photoBase64 = '';
+    if (fileInput.files && fileInput.files[0]) {
+      photoBase64 = await fileToBase64(fileInput.files[0]);
+    }
+
+    const record = {
+      date: document.getElementById('recDate').value,
+      username,
+      driverName,
+      plate: document.getElementById('recPlate').value.trim(),
+      doc: document.getElementById('recDoc').value.trim(),
+      gross: document.getElementById('recGross').value,
+      tare: document.getElementById('recTare').value,
+      fuel: document.getElementById('recFuel').value,
+      photoBase64
+    };
+
+    try {
+      const res = await apiCall({ action: 'addRecord', record });
+      statusEl.textContent = res.message;
+      if (res.ok) {
+        ['recDoc', 'recGross', 'recTare', 'recFuel', 'recPhoto'].forEach(id => document.getElementById(id).value = '');
+        calcPreview();
+        loadDashboard();
+      }
+    } catch (e) {
+      statusEl.textContent = e.message;
+    }
+  }
+
+  async function submitDriver() {
+    const statusEl = document.getElementById('drvStatus');
+    statusEl.textContent = 'Бүртгэж байна...';
+    const driver = {
+      username: document.getElementById('drvUser').value.trim(),
+      password: document.getElementById('drvPass').value,
+      name: document.getElementById('drvName').value.trim(),
+      phone: document.getElementById('drvPhone').value.trim(),
+      regno: document.getElementById('drvReg').value.trim(),
+      plate: document.getElementById('drvPlate').value.trim()
+    };
+    try {
+      const res = await apiCall({ action: 'addDriver', driver });
+      statusEl.textContent = res.message;
+      if (res.ok) {
+        ['drvUser', 'drvPass', 'drvName', 'drvPhone', 'drvReg', 'drvPlate'].forEach(id => document.getElementById(id).value = '');
+        loadDashboard();
+      }
+    } catch (e) {
+      statusEl.textContent = e.message;
+    }
+  }
+
+  async function submitRates() {
+    const statusEl = document.getElementById('rateStatus');
+    statusEl.textContent = 'Хадгалж байна...';
+    const rates = {
+      fare: document.getElementById('rateFare').value,
+      fx: document.getElementById('rateFx').value,
+      fuel: document.getElementById('rateFuel').value
+    };
+    try {
+      const res = await apiCall({ action: 'saveRates', rates });
+      statusEl.textContent = res.message;
+      if (res.ok) loadDashboard();
+    } catch (e) {
+      statusEl.textContent = e.message;
+    }
+  }
+
+  window.onload = () => {
+    const saved = localStorage.getItem('gpt_user');
+    if (saved) {
+      try {
+        currentUser = JSON.parse(saved);
+        initApp();
+      } catch (e) {}
+    }
+  };
+</script>
+</body>
+</html>
